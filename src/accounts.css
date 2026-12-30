@@ -1,0 +1,144 @@
+.accountPage {
+  min-height: 100dvh;
+  padding: 24px max(16px, 5vw) 72px;
+  background:
+    radial-gradient(ellipse at top right, #d1faeb, transparent 55%), #f5f7f6;
+}
+.accountBar,
+.accountLinks,
+.businessRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.accountPage a,
+.emptyBusiness a {
+  color: #08614e;
+  font-weight: 650;
+}
+.accountCard,
+.emptyBusiness {
+  margin: clamp(26px, 7vh, 90px) auto 0;
+  padding: clamp(20px, 4vw, 44px);
+  border-radius: 24px;
+  background: white;
+  border: 1px solid var(--line);
+  max-width: 530px;
+  box-shadow: 0 20px 80px #092f2c0b;
+  overflow-wrap: anywhere;
+}
+.accountCard h1,
+.emptyBusiness h1 {
+  font: 750 clamp(26px, 4vw, 34px)/1.2 Manrope;
+  margin: 16px 0;
+}
+.accountCard h2 {
+  margin-top: 32px;
+  font: 700 21px Manrope;
+}
+.accountCard form,
+.accountCard label {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.accountCard form {
+  gap: 18px;
+  margin: 22px 0;
+}
+.accountCard label {
+  font-weight: 600;
+}
+.accountCard input,
+.accountCard select,
+.accountCard button,
+.provider {
+  width: 100%;
+  height: auto;
+  min-width: 0;
+  min-height: 46px;
+  border-radius: 12px;
+  padding: 12px;
+  font-size: 16px;
+}
+.accountCard p,
+.accountCard small,
+.emptyBusiness p {
+  display: block;
+  color: var(--soft);
+  font-weight: 400;
+}
+.accountCard .sandbox,
+.accountError {
+  padding: 14px;
+  border-radius: 12px;
+  background: #fff4d8;
+  color: #683d11;
+}
+.accountCard .businessRow,
+.businessRow {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 14px;
+  margin: 12px 0;
+  white-space: normal;
+  text-align: left;
+}
+.businessRow span {
+  min-width: 0;
+  flex: 1;
+}
+.businessRow button {
+  width: auto;
+  font-size: 14px;
+}
+.accountLinks {
+  margin-top: 22px;
+}
+.provider {
+  display: block;
+  text-align: center;
+  border: 1px solid var(--line);
+}
+.accountError {
+  position: relative;
+  z-index: 1500;
+  margin: 10px auto;
+  max-width: 570px;
+  text-align: center;
+}
+.waitScreen {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: #f5f7f6cb;
+  z-index: 2000;
+  font-weight: 700;
+}
+.user div,
+.desktop {
+  overflow-wrap: anywhere;
+}
+header .desktop {
+  max-width: 20vw;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.emptyBusiness {
+  text-align: center;
+}
+@media (max-width: 480px) {
+  .accountPage {
+    padding: 18px 12px;
+  }
+  .accountCard {
+    border-radius: 18px;
+  }
+  .accountBar img {
+    width: 112px;
+  }
+}

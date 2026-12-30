@@ -1,0 +1,47 @@
+{
+  "name": "kobapair",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "tsc --noEmit && vite build",
+    "preview": "node server.mjs",
+    "test": "vitest run --dir src",
+    "e2e": "playwright test",
+    "check": "npm test && npm run test:security && npm run build && npm run build:demo && npm run build:offline && npm run e2e",
+    "format": "prettier --write src tests index.html tsconfig.json playwright.config.ts",
+    "build:demo": "tsc --noEmit && vite build --mode demo --outDir dist-demo",
+    "start": "node server.mjs",
+    "build:offline": "vite build --mode offline --outDir dist-offline",
+    "inbox": "node inbox.mjs",
+    "preview:offline": "vite preview --outDir dist-offline --host 127.0.0.1 --port 4173 --strictPort",
+    "test:security": "node --test cloud/security.test.mjs",
+    "build:netlify": "npm run build && node cloud/netlify-headers.mjs"
+  },
+  "dependencies": {
+    "@types/papaparse": "5.5.3",
+    "google-auth-library": "^11.4.1",
+    "lucide-react": "1.97.0",
+    "nodemailer": "^11.4.1",
+    "papaparse": "5.7.2",
+    "pg": "^8.23.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@electric-sql/pglite": "^0.6.4",
+    "@playwright/test": "1.66.1",
+    "@types/node": "26.6.12",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "prettier": "3.10.3",
+    "typescript": "7.1.2",
+    "vite": "8.4.6",
+    "vitest": "5.1.2"
+  }
+}
