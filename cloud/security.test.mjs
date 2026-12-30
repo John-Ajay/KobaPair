@@ -116,7 +116,9 @@ test("incomplete production configuration refuses startup", () => {
     KOBA_KEY: key,
     DATABASE_URL: "postgres://example",
     NODE_ENV: "production",
+    KOBA_REGISTRATION: "public-email-google",
   };
+  assert.doesNotThrow(() => checkConfig(full, true));
   for (const k of Object.keys(full).filter((k) => k !== "NODE_ENV"))
     assert.throws(() => checkConfig({ ...full, [k]: "" }, true));
   assert.throws(() => checkConfig(full, false));
@@ -246,4 +248,28 @@ test("pilot restricts email, invites and active sessions", async (t) => {
   assert.equal((await post("session")).status, 403);
   assert.equal((await post("logout", { user: email })).status, 200);
   assert.equal((await post("session")).status, 200);
+});
+
+test("Netlify signup is opt-in and conflicting launch settings fail closed", () => {
+  const base = {
+    KOBA_FUNCTION: "1",
+    DATABASE_URL: "postgres://example",
+    KOBA_KEY: key,
+    GOOGLE_CLIENT_ID: "example",
+    GOOGLE_CLIENT_SECRET: "test",
+  };
+  assert.throws(() => checkConfig(base, true));
+  assert.doesNotThrow(() =>
+    checkConfig({ ...base, KOBA_PILOT_EMAILS: "owner@example.org" }, true),
+  );
+  const open = { ...base, KOBA_REGISTRATION: "public-google" };
+  assert.doesNotThrow(() => checkConfig(open, true));
+  for (const extra of [
+    { KOBA_PILOT_EMAILS: "owner@example.org" },
+    { KOBA_GOOGLE_ONLY: "1" },
+    { KOBA_REGISTRATION: "yes" },
+    { KOBA_REGISTRATION: "public-email-google" },
+    { BREVO_API_KEY: "test", MAIL_FROM: "owner@example.org" },
+  ])
+    assert.throws(() => checkConfig({ ...open, ...extra }, true));
 });

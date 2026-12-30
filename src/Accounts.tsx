@@ -20,6 +20,7 @@ type Session = {
   user?: string;
   google: boolean;
   googleOnly?: boolean;
+  restricted?: boolean;
   local: boolean;
   spaces: Space[];
 };
@@ -135,7 +136,7 @@ export function Accounts() {
     if (!user) return;
     let stopped = false;
     async function check() {
-      if (stopped || busy) return;
+      if (stopped || busy || document.hidden) return;
       try {
         const s = space
           ? await api({ op: "ping", id: space.id, user })
@@ -280,8 +281,35 @@ export function Accounts() {
         ) : !user ? (
           <>
             <LockKeyhole size={28} />
-            <h1>{session.googleOnly ? "Private pilot" : title}</h1>
-            {session.googleOnly && (
+            <h1>{session.restricted ? "Private pilot" : title}</h1>
+            {!session.restricted && register && (
+              <p>
+                Start with your own private workspace.{" "}
+                {session.googleOnly
+                  ? "Continue with Google to create your account or sign back in."
+                  : "Verify your email or continue with Google. Use the same sign-in method each time."}
+              </p>
+            )}
+            {!session.restricted && (register || route === "#account") && (
+              <details>
+                <summary>How we use your data</summary>
+                <p>
+                  We store your email, business details and team permissions to
+                  run your workspace. Saved order ledgers and drafts are
+                  encrypted. Authorized team members can see records for their
+                  role. Exports are unencrypted. Never upload bank passwords or
+                  card details.
+                </p>
+                <p>
+                  Netlify hosts the app and Neon stores workspace data. Google
+                  handles Google sign-in.{" "}
+                  {!session.googleOnly &&
+                    "Brevo delivers verification and invitation emails."}{" "}
+                  Signing out ends your session and keeps your records.
+                </p>
+              </details>
+            )}
+            {session.restricted && session.googleOnly && (
               <p>
                 Continue with your invited Google account. Use fictional orders
                 and payments only.
@@ -292,7 +320,7 @@ export function Accounts() {
                 Google sign-in failed. Use your original sign-in method.
               </p>
             )}
-            {code && (
+            {!session.googleOnly && code && (
               <p>
                 Enter the eight-digit code for {email}. It expires in 10
                 minutes. If eligible, you will receive a code.
@@ -383,8 +411,20 @@ export function Accounts() {
                 Continue with Google
               </a>
             )}
+            {session.googleOnly && !session.restricted && (
+              <div className="accountLinks">
+                <a href={register ? "#account" : "#register"}>
+                  {register ? "Sign in" : "Create account"}
+                </a>
+              </div>
+            )}
             {!session.googleOnly && (
               <div className="accountLinks">
+                {code && (
+                  <a href={route === "#verify" ? "#register" : "#reset"}>
+                    Request another code
+                  </a>
+                )}
                 {route !== "#register" && (
                   <a href="#register">Create account</a>
                 )}

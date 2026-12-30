@@ -11,7 +11,11 @@ import { promisify } from "node:util";
 import { readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { resolve, extname } from "node:path";
-import { checkConfig, providers } from "./cloud/providers.mjs";
+import {
+  checkConfig,
+  providers,
+  registrationPolicy,
+} from "./cloud/providers.mjs";
 import mail from "nodemailer";
 import { validate, view } from "./src/ledger.ts";
 import { review, decide } from "./src/domain/batch.ts";
@@ -28,7 +32,7 @@ const dir = resolve(env.KOBA_DATA || resolve(homedir(), ".kobapair")),
   smtp =
     env.SMTP_URL && mail.createTransport(env.SMTP_URL, { requireTLS: true });
 checkConfig(env, secure);
-const googleOnly = env.KOBA_GOOGLE_ONLY === "1";
+const { googleOnly, publicSignup } = registrationPolicy(env, secure);
 const { get, all, run, seal, open, mac, transaction, postgres } = await storage(
   env,
   dir,
@@ -67,7 +71,7 @@ function emailOf(s) {
 const testers = new Set(
   (env.KOBA_PILOT_EMAILS || "").split(",").filter(Boolean).map(emailOf),
 );
-if (secure && !testers.size)
+if (secure && !publicSignup && !testers.size)
   throw Error("Configure pilot accounts before HTTPS startup");
 function requireTester(email) {
   need(
@@ -84,7 +88,13 @@ async function limit(k, n, windowMs = 600000) {
     mac("rate:" + k),
     now + windowMs,
   );
-  need(row.hits <= n, 429, "Too many attempts. Try again in ten minutes.");
+  need(
+    row.hits <= n,
+    429,
+    windowMs === 60000
+      ? "Wait one minute before requesting another code."
+      : "Too many attempts. Please try again later.",
+  );
 }
 async function send(email, subject, text) {
   if (env.BREVO_API_KEY) {
@@ -291,13 +301,15 @@ const api = async (req, res) => {
     res.end(JSON.stringify(o));
   }
   if (["register", "reset", "verify", "recover", "login"].includes(op)) {
-    need(!googleOnly, 403, "This pilot uses Google sign-in only.");
+    need(!googleOnly, 403, "Use Google to continue.");
     await limit("global", 100);
+    await run("DELETE FROM codes WHERE expires<=?", now);
     const email = emailOf(a.email);
     requireTester(email);
     const u = await get("SELECT * FROM users WHERE email=?", email);
     if (op === "register" || op === "reset") {
       await limit("send" + email, 5);
+      await limit("resend:" + op + ":" + email, 1, 60000);
       if ((op === "register" && !u) || (op === "reset" && u?.secret)) {
         const code = String(randomInt(10000000, 100000000));
         await run(
@@ -415,6 +427,7 @@ const api = async (req, res) => {
       user,
       google: !!google,
       googleOnly,
+      restricted: testers.size > 0,
       local: !googleOnly && !smtp && !env.BREVO_API_KEY,
       spaces: user
         ? await all(
@@ -444,6 +457,18 @@ const api = async (req, res) => {
     );
     const reply = (o = {}) => o;
     if (op === "create") {
+      // Serialize workspace creation per owner, including concurrent function instances.
+      if (postgres)
+        await get("SELECT email FROM users WHERE email=? FOR UPDATE", user);
+      const owned = await get(
+        "SELECT COUNT(*) AS total FROM spaces WHERE owner=?",
+        user,
+      );
+      need(
+        Number(owned.total) < 5,
+        409,
+        "You can own up to five workspaces. Open an existing business.",
+      );
       const id = token(),
         name = clean(a.name, 60),
         category = clean(a.category, 50);
@@ -489,7 +514,7 @@ const api = async (req, res) => {
       need(owner, 403);
       const email = emailOf(a.email);
       if (op === "invite") {
-        need(!googleOnly, 403, "Invitations are closed during this pilot.");
+        need(!googleOnly, 403, "Invitations require email delivery.");
         requireTester(email);
       }
       need(email !== user);
@@ -632,7 +657,7 @@ if (env.KOBA_FUNCTION !== "1")
     console.log(
       origin,
       googleOnly
-        ? "Google-only pilot"
+        ? "Google sign-in"
         : smtp || env.BREVO_API_KEY
           ? "Mail configured"
           : "Local test inbox in " + dir,

@@ -47,15 +47,21 @@ export function Landing({
               {saved ? "Continue reviewing" : "Try the demo"}{" "}
               <ArrowRight size={18} />
             </a>
-            <button
-              onClick={() =>
-                document
-                  .querySelector("#steps")
-                  ?.scrollIntoView({ behavior: "smooth" })
-              }
-            >
-              How it works ↓
-            </button>
+            {accounts ? (
+              <a href="#register">
+                Create account <ArrowRight size={18} />
+              </a>
+            ) : (
+              <button
+                onClick={() =>
+                  document
+                    .querySelector("#steps")
+                    ?.scrollIntoView({ behavior: "smooth" })
+                }
+              >
+                How it works ↓
+              </button>
+            )}
           </div>
         </div>
         <div className="art">

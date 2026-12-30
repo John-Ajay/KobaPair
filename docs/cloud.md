@@ -10,9 +10,9 @@ React and TypeScript render the merchant workspace. Papa Parse converts order an
 
 The local Node server defaults to SQLite and a simulated test mailbox. An owner can invite staff with limited roles in the full app. The API checks the session and workspace membership on each request, applies role restrictions and rejects stale revisions. The server encrypts ledgers and draft contents with AES-256-GCM. Metadata remains readable. Tenant separation relies on server authorization, not separate database logins.
 
-## Restricted pilot
+## Public Google beta
 
-The pilot uses Netlify Functions, Google OAuth with PKCE and Neon PostgreSQL over verified TLS. Netlify team access and a server-side tester list restrict entry. Google sign-in is the only enabled account method. Brevo and staff invitations are disabled in this pilot. The standalone app supports Brevo as a separate configuration. The pilot limits API request bodies to 4,000,000 bytes.
+The pilot uses Netlify Functions, Google OAuth with PKCE and Neon PostgreSQL over verified TLS. The public beta uses KOBA_REGISTRATION=public-google with KOBA_PILOT_EMAILS and KOBA_GOOGLE_ONLY unset. The default configuration remains restricted for independent installations. Google sign-in is the only enabled account method. Brevo and staff invitations are disabled in this pilot. The standalone app supports Brevo as a separate configuration. The pilot limits API request bodies to 4,000,000 bytes.
 
 For an independent sandbox, provision a separate empty database using cloud/schema.sql. Create a non-admin login named kobapair_app and review cloud/privileges.sql before applying it. Use the restricted connection for DATABASE_URL. Store a fresh random 32-byte hexadecimal KOBA_KEY in a secret manager and back it up before initial use. Configure APP_ORIGIN, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET and KOBA_PILOT_EMAILS privately. Register the exact HTTPS origin followed by /oauth. Never copy credentials into the repository or client bundle.
 

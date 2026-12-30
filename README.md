@@ -2,6 +2,8 @@
 
 **SELDON’S HUB** / Beyond Tomorrow Summit Chapter 02 / FinTech
 
+[Pitch deck](docs/KobaPair.pptx) | [Google signup](https://kobapair-pilot.netlify.app/#register) | [Video](https://youtu.be/tAg_2yC7uu8)
+
 [Architecture](docs/cloud.md) · [Verification record](docs/verification.md)
 
 [Try the public demo](https://kobapair-demo.pages.dev/) · [Open the workspace](https://kobapair-demo.pages.dev/#workspace) · [Merchant guide and architecture](docs/operations.md)
@@ -50,7 +52,7 @@ Use one receiving account and consistent credit IDs across statements. The selle
 
 React renders the workspace. Papa Parse reads CSV locally. [Matching rules](src/domain/batch.ts) compare references and integer kobo amounts. The [ledger](src/ledger.ts) checks saved allocations across batches. [Reports](src/Reports.tsx) keep detailed financial exports separate from the [packing list](src/packing.ts).
 
-The local server uses Node and SQLite. A restricted pilot uses Netlify Functions, Google OAuth and Neon PostgreSQL. Owners manage access for accountants, sales and dispatch. The default developer inbox simulates email on one computer. Use fictional data only. The server encrypts ledgers and draft contents. Metadata and exported backups remain readable. See [cloud setup](docs/cloud.md). See [account setup, roles and limitations](docs/accounts.md).
+The local server uses Node and SQLite. The public Google-only beta uses Netlify Functions, Google OAuth and Neon PostgreSQL. Staff invitations and email login are disabled online. In the full local version, owners manage access for accountants, sales and dispatch. The default developer inbox simulates email on one computer. Use fictional data only. The server encrypts ledgers and draft contents. Metadata and exported backups remain readable. See [cloud setup](docs/cloud.md). See [account setup, roles and limitations](docs/accounts.md).
 
 ## Verify or develop
 

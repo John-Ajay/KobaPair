@@ -12,14 +12,14 @@ export default async function pilot(request) {
     url.origin !== process.env.APP_ORIGIN ||
     url.protocol !== "https:"
   )
-    return fail(403, "Use the pilot address.");
+    return fail(403, "Use the official KobaPair address.");
   if ((url.pathname === "/api" ? "POST" : "GET") !== request.method)
     return fail(405, "Unsupported method.");
   if (url.pathname === "/api" && request.headers.get("origin") !== url.origin)
     return fail(403, "Invalid origin.");
   try {
     process.env.KOBA_FUNCTION = "1";
-    process.env.KOBA_GOOGLE_ONLY = "1";
+
     loading ??= import("../../server.mjs").catch((e) => {
       loading = undefined;
       throw e;
@@ -55,8 +55,27 @@ export default async function pilot(request) {
     };
     await handleRequest(req, res);
     if (!res.headersSent) return fail(503, "Please try again.");
-    return new Response(content, { status, headers });
+    return finish(url.pathname, status, headers, content);
   } catch {
-    return fail(503, "Pilot unavailable. Please try again later.");
+    return fail(503, "KobaPair unavailable. Please try again later.");
   }
+}
+
+// Netlify forwards query parameters across redirects. Never forward OAuth
+// callback parameters into the application URL or its asset requests.
+export function finish(path, status, headers, content) {
+  if (path === "/oauth" && status === 302) {
+    const target = headers.get("location");
+    if (!["/#account", "/#google-error"].includes(target))
+      throw Error("Invalid callback destination");
+    headers.delete("location");
+    headers.set("Content-Type", "text/html; charset=utf-8");
+    headers.set("Cache-Control", "no-store");
+    headers.set("Referrer-Policy", "no-referrer");
+    return new Response(
+      `<!doctype html><html lang="en"><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=${target}"><title>KobaPair</title><a href="${target}">Continue to KobaPair</a></html>`,
+      { status: 200, headers },
+    );
+  }
+  return new Response(content, { status, headers });
 }

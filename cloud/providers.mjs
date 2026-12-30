@@ -77,6 +77,25 @@ export function providers(env, origin, request = fetch) {
   }
   return { google, deliver };
 }
+// Public access requires an explicit server-side choice. Missing settings retain the pilot.
+export function registrationPolicy(env, secure) {
+  const mode = env.KOBA_REGISTRATION ?? "restricted";
+  if (!["restricted", "public-google", "public-email-google"].includes(mode))
+    throw Error("Unknown registration mode");
+  const publicSignup = mode !== "restricted";
+  const googleOnly = publicSignup
+    ? mode === "public-google"
+    : env.KOBA_FUNCTION === "1" || env.KOBA_GOOGLE_ONLY === "1";
+  if (publicSignup && (env.KOBA_PILOT_EMAILS?.trim() || env.KOBA_GOOGLE_ONLY))
+    throw Error("Remove conflicting pilot settings before public registration");
+  if (publicSignup && (!env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET))
+    throw Error("Public registration requires Google credentials");
+  if (publicSignup && !googleOnly && (!env.BREVO_API_KEY || !env.MAIL_FROM))
+    throw Error("Public email registration requires a verified sender");
+  if (!publicSignup && secure && !env.KOBA_PILOT_EMAILS?.trim())
+    throw Error("Restricted mode requires invited accounts");
+  return { publicSignup, googleOnly };
+}
 export function checkConfig(env, secure) {
   if (!!env.GOOGLE_CLIENT_ID !== !!env.GOOGLE_CLIENT_SECRET)
     throw Error("Set both Google credentials");
@@ -86,11 +105,11 @@ export function checkConfig(env, secure) {
     throw Error("Choose one mail transport");
   if (env.DATABASE_URL && !secure)
     throw Error("Cloud databases require HTTPS mode");
-  const googleOnly = env.KOBA_GOOGLE_ONLY === "1";
+  const { googleOnly, publicSignup } = registrationPolicy(env, secure);
   if (
     googleOnly &&
     (!env.GOOGLE_CLIENT_ID ||
-      !env.KOBA_PILOT_EMAILS?.trim() ||
+      (!publicSignup && !env.KOBA_PILOT_EMAILS?.trim()) ||
       env.SMTP_URL ||
       env.BREVO_API_KEY)
   )

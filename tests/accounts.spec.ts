@@ -68,7 +68,12 @@ for (const width of [390, 1440])
     await page.getByText("Try the demo").click();
     await expect(page.locator("button.record")).toHaveCount(8);
     await expect(page.getByLabel("New batch")).toHaveCount(0);
-    await page.goto(url + "/#register");
+    await page.goto(url);
+    await page
+      .getByRole("link", { name: "Create account", exact: true })
+      .click();
+    await expect(page.getByText("Create your account")).toBeVisible();
+    await expect(page.getByText("How we use your data")).toBeVisible();
     await page.getByLabel("Email address").fill(email);
     await click("Send code");
     await page.getByLabel("Verification code").waitFor();
