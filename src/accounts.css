@@ -142,3 +142,54 @@ header .desktop {
     width: 112px;
   }
 }
+.accountCard .erase {
+  border-block: 1px solid #dae5e3;
+  padding: 14px 0;
+  margin: 16px 0;
+  overflow-wrap: anywhere;
+}
+.accountCard .erase h2 {
+  font-size: 16px;
+  margin: 0 0 8px;
+}
+.erase summary {
+  color: #8a3028;
+  cursor: pointer;
+  font-weight: 600;
+  padding: 8px 0;
+}
+.accountCard .erase button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  margin: 10px 0;
+  height: auto;
+  min-height: 44px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  padding: 10px;
+}
+.accountCard .erase .eraseConfirm {
+  background: #9c2924;
+  color: white;
+}
+.accountCard .erase button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.accountCard .erase input:not([type="checkbox"]) {
+  width: 100%;
+  min-width: 0;
+}
+.accountCard .erase .betaAgree input {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+.accountCard .erase form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}

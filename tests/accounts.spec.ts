@@ -118,7 +118,9 @@ for (const width of [390, 1440])
     await page.getByLabel("Email address").fill(email);
     await page.getByLabel("Password", { exact: true }).fill(pass);
     await click("Sign in");
-    await page.getByText("Juniper Studio").click();
+    await page
+      .getByRole("button", { name: "Juniper Studio Owner", exact: true })
+      .click();
     await expect(page.locator(".record .Approved")).toHaveCount(1);
     await click("Business settings");
     await page.getByText("My businesses", { exact: false }).click();

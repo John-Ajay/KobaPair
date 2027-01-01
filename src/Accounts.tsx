@@ -1,3 +1,4 @@
+import { Deletion, type Target } from "./Deletion";
 import { checkSample } from "./beta";
 import { Agreement, Warning, isPolicy, Policy } from "./Policies";
 import { useEffect, useState, useRef, type FormEvent } from "react";
@@ -8,7 +9,13 @@ import { App } from "./main";
 import "./accounts.css";
 type Member = { email: string; role: string; accepted: number };
 type Draft = { id: string; customer: string; ref: string; amount: number };
-type Space = { id: string; name: string; role: string; accepted: number };
+type Space = {
+  rev: number;
+  id: string;
+  name: string;
+  role: string;
+  accepted: number;
+};
 export type Workspace = Space & {
   rev: number;
   book: Book | null;
@@ -19,6 +26,8 @@ export type Workspace = Space & {
   drafts: Draft[];
 };
 type Session = {
+  pendingDeletion?: Target | null;
+  googleIdentity?: boolean;
   user?: string;
   google: boolean;
   googleOnly?: boolean;
@@ -56,6 +65,7 @@ function fields(e: FormEvent<HTMLFormElement>) {
   >;
 }
 export function Accounts() {
+  const [outcome, announce] = useState("");
   const [route, setRoute] = useState(location.hash),
     [session, set] = useState<Session>(),
     [space, open] = useState<Workspace>(),
@@ -63,8 +73,8 @@ export function Accounts() {
     [message, say] = useState(""),
     [email, address] = useState(""),
     [team, manage] = useState(false);
-  const ownAuthChange = useRef(false),
-    serial = useRef(0),
+  const [tabId] = useState(() => crypto.randomUUID());
+  const serial = useRef(0),
     user = session?.user;
   const enter = (id: string) => {
     location.hash = "business/" + id;
@@ -90,7 +100,8 @@ export function Accounts() {
   }
   useEffect(() => {
     function navigate() {
-      ownAuthChange.current = false;
+      announce("");
+
       serial.current++;
       open(undefined);
       set(undefined);
@@ -167,8 +178,8 @@ export function Accounts() {
     }
     const timer = setInterval(check, 15000);
     const channel = new BroadcastChannel("kp-auth");
-    channel.onmessage = () => {
-      if (!ownAuthChange.current) location.reload();
+    channel.onmessage = (event) => {
+      if (event.data !== tabId) location.reload();
     };
     window.addEventListener("focus", check);
     return () => {
@@ -179,9 +190,8 @@ export function Accounts() {
     };
   }, [space, user, busy, team]);
   const broadcast = () => {
-    ownAuthChange.current = true;
     const c = new BroadcastChannel("kp-auth");
-    c.postMessage("changed");
+    c.postMessage(tabId);
     c.close();
   };
   function submit(data: Request, done?: (space: Workspace) => void) {
@@ -284,6 +294,7 @@ export function Accounts() {
       {saving}
       <section className="accountCard" inert={busy}>
         <Warning />
+        {outcome && <p role="status">{outcome}</p>}
         {!session ? (
           <p>{message ? "Account unavailable" : "Opening your account…"}</p>
         ) : !user ? (
@@ -464,6 +475,35 @@ export function Accounts() {
             <Store />
             <h1>My businesses</h1>
             <p>{user}</p>
+            {route === "#google-error" && (
+              <p role="alert">
+                Google verification failed or was cancelled. Use the same
+                account and start again.
+              </p>
+            )}
+            <Deletion
+              key={user}
+              user={user}
+              google={!!session.googleIdentity}
+              spaces={session.spaces}
+              api={api}
+              pending={session.pendingDeletion}
+              complete={(kind, id) => {
+                serial.current++;
+                broadcast();
+                set({
+                  ...session,
+                  user: id ? user : undefined,
+                  spaces: id ? session.spaces.filter((s) => s.id !== id) : [],
+                  pendingDeletion: null,
+                });
+                announce(
+                  kind === "account"
+                    ? "Account deleted. All sessions closed."
+                    : "Workspace deleted. Other businesses are unchanged.",
+                );
+              }}
+            />
             {session.spaces.map((s) => (
               <button
                 className="businessRow"

@@ -19,7 +19,7 @@
     "build:offline": "vite build --mode offline --outDir dist-offline",
     "inbox": "node inbox.mjs",
     "preview:offline": "vite preview --outDir dist-offline --host 127.0.0.1 --port 4173 --strictPort",
-    "test:security": "node --test cloud/security.test.mjs",
+    "test:security": "node --test cloud/security.test.mjs cloud/deletion.test.mjs callback.test.mjs",
     "build:netlify": "npm run build && node cloud/netlify-headers.mjs"
   },
   "dependencies": {

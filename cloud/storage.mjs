@@ -64,6 +64,10 @@ export async function storage(env, dir) {
       const { PGlite } = await import(embeddedPackage);
       engine = new PGlite();
       await engine.exec(schema);
+      await engine.exec("CREATE ROLE kobapair_app LOGIN");
+      await engine.exec(
+        readFileSync(new URL("./deletion.sql", import.meta.url), "utf8"),
+      );
     } else {
       const u = new URL(url);
       if (

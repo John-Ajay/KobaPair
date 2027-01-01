@@ -1,3 +1,4 @@
+import { deletion } from "./cloud/deletion.mjs";
 import { betaVersion, checkSample, checkBook, betaError } from "./src/beta.ts";
 import { createServer } from "node:http";
 import { storage } from "./cloud/storage.mjs";
@@ -196,6 +197,40 @@ const api = async (req, res) => {
   );
   const sid = hash(cookies[cookieName] || ""),
     now = Date.now();
+  const proofCookie = secure ? "__Host-koba-erase" : "koba-erase";
+  const eraser = (user) =>
+    deletion({
+      sid,
+      user,
+      proof: cookies[proofCookie],
+      seal,
+      open,
+      mac,
+      get,
+      run,
+      transaction,
+      postgres,
+      need,
+      google,
+      limit,
+      verifyPassword: async (value, secret) => {
+        const [salt, digest] = secret.split(":");
+        return timingSafeEqual(
+          await password(value, salt),
+          Buffer.from(digest, "hex"),
+        );
+      },
+      setProof: (value, seconds) =>
+        res.setHeader(
+          "Set-Cookie",
+          proofCookie + "=" + value + flags + "; Max-Age=" + seconds,
+        ),
+      setState: (value) =>
+        res.setHeader(
+          "Set-Cookie",
+          "kpstate=" + value + flags + "; Max-Age=300",
+        ),
+    });
   async function login(email) {
     await run("DELETE FROM sessions WHERE id=? OR expires<=?", sid, Date.now());
     const id = token();
@@ -218,6 +253,19 @@ const api = async (req, res) => {
   if (req.method === "GET" && path === "/oauth" && google) {
     res.setHeader("Set-Cookie", "kpstate=" + flags + "; Max-Age=0");
     try {
+      if (cookies.kpstate?.startsWith("delete.")) {
+        const actor = (
+          await get(
+            "SELECT email FROM sessions WHERE id=? AND expires>?",
+            sid,
+            now,
+          )
+        )?.email;
+        need(actor);
+        requireTester(actor);
+        await eraser(actor).callback(cookies.kpstate, url.searchParams);
+        return redirect("/#account");
+      }
       need(
         cookies.kpstate &&
           (
@@ -436,19 +484,34 @@ const api = async (req, res) => {
   if (op === "session")
     return reply({
       user,
+      pendingDeletion: user ? await eraser(user).pending() : null,
+      googleIdentity: user
+        ? !!(await get("SELECT google FROM users WHERE email=?", user))?.google
+        : false,
       google: !!google,
       googleOnly,
       restricted: testers.size > 0,
       local: !googleOnly && !smtp && !env.BREVO_API_KEY,
       spaces: user
         ? await all(
-            "SELECT id,name,role,accepted FROM members JOIN spaces ON space=id WHERE email=?",
+            "SELECT id,name,role,accepted,rev FROM members JOIN spaces ON space=id WHERE email=?",
             user,
           )
         : [],
     });
   need(user, 401, "Sign in again.");
   need(a.user === user, 403, "Account changed. Reload this page.");
+  if (op === "beginDeletion") return reply(await eraser(user).begin(a));
+  if (op === "cancelDeletion") {
+    await eraser(user).revoke();
+    return reply();
+  }
+  if (op === "finishDeletion") {
+    const result = await eraser(user).finish(a);
+    if (result.deleted === "account")
+      res.setHeader("Set-Cookie", cookieName + "=" + flags + "; Max-Age=0");
+    return reply(result);
+  }
   if (op === "logout") {
     await run("DELETE FROM sessions WHERE id=?", sid);
     res.setHeader("Set-Cookie", cookieName + "=" + flags + "; Max-Age=0");

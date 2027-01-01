@@ -118,10 +118,13 @@ export function Policy({ route }: { route: keyof typeof titles }) {
               verification and eight hours for a session. Signing out ends that
               session. Expired database entries may remain until later sign-in
               activity clears them. Account and workspace records remain until
-              manually removed. There is no automatic deletion schedule yet.
-              Database recovery history is currently configured for six hours.
-              Provider logs have separate retention periods. Downloaded copies
-              stay under your control.
+              deleted. Under My businesses, open Manage deletion. Owners must
+              delete each owned workspace separately before closing an account.
+              Closing an account removes memberships and sessions. Other
+              businesses keep their records. Deletion cannot be undone in the
+              app. Database recovery history is currently configured for six
+              hours. Provider logs have separate retention periods. Downloaded
+              copies stay under your control.
             </p>
             <h2>Your choices</h2>
             <p>
@@ -174,9 +177,18 @@ export function Policy({ route }: { route: keyof typeof titles }) {
             <p>
               You retain your rights in the records you provide. We process them
               to run and secure the service. You can stop using the beta and{" "}
-              <a href="#support">request deletion</a>. Signing out does not
-              erase saved data. Nothing here limits rights you have under
-              applicable law.
+              <a
+                href={
+                  ["demo", "offline"].includes(import.meta.env.MODE)
+                    ? "https://kobapair-pilot.netlify.app/#account"
+                    : "#account"
+                }
+              >
+                manage deletion
+              </a>{" "}
+              or <a href="#support">request help</a>. Signing out does not erase
+              saved data. Nothing here limits rights you have under applicable
+              law.
             </p>
           </>
         ) : (
@@ -210,8 +222,9 @@ export function Policy({ route }: { route: keyof typeof titles }) {
             <p>
               Requests are handled manually. We need to verify account ownership
               before releasing or changing information. A social media handle
-              alone is not proof. We will explain the next step privately. There
-              is no self-service account deletion yet.
+              alone is not proof. We will explain the next step privately. For
+              self-service deletion, open My businesses, choose Manage deletion
+              and verify your identity.
             </p>
             <p>
               If you uploaded real data by mistake, stop using that workspace

@@ -1,4 +1,4 @@
-export const betaVersion = "2027-01-01.1";
+export const betaVersion = "2027-01-01.2";
 export const betaError =
   "Use fictional data only. Remove email addresses, phone or account numbers, and payment credentials.";
 // A guardrail for common accidental disclosures, not a classifier of real people.

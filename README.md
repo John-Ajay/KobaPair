@@ -10,6 +10,14 @@
 
 KobaPair helps Nigerian sellers decide which parcels to pack when customers pay by bank transfer. A seller compares orders with credits from one receiving account, investigates disputed matches and exports approved order IDs for the packer.
 
+## What judges can try · 1 January 2027
+
+Start with the [eight-order demo](https://kobapair-demo.pages.dev/#workspace). It resets on reload. The [account beta](https://kobapair-pilot.netlify.app/#register) opens a separate, private workspace with Google sign-in. Use fictional business records only.
+
+Since the [31 December source snapshot](https://github.com/John-Ajay/KobaPair/tree/db01099), we added a privacy notice, beta terms and checks for common sensitive data in imports. Owners can now open **My businesses → Manage deletion** to download a reference copy, review what will be removed and cancel without deleting anything. Each owned workspace must be deleted separately before account closure. The final step requires identity verification and a typed confirmation. You can evaluate the payment workflow without deleting anything or signing in.
+
+[Verification evidence](docs/verification.md) · [Deletion scope and recovery limits](docs/deletion.md)
+
 ## Try one decision in under two minutes
 
 1. Choose **Try the demo**. Find Amaka and David. Both orders claim TX17 for ₦25,000. The sample statement has one such credit.

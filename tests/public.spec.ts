@@ -165,13 +165,11 @@ test("public Google signup and return login with a simulated identity provider",
     expect((await (await call({ op: "read" })).json()).rev).toBe(space.rev);
     await page.getByRole("button", { name: "Open navigation" }).click();
     await page.getByRole("button", { name: "Backups", exact: true }).click();
-    await page
-      .getByLabel("Restore backup")
-      .setInputFiles({
-        name: "sample.json",
-        mimeType: "application/json",
-        buffer: Buffer.from(JSON.stringify(risky)),
-      });
+    await page.getByLabel("Restore backup").setInputFiles({
+      name: "sample.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(JSON.stringify(risky)),
+    });
     await expect(page.getByRole("alert")).toContainText("fictional data only");
     await page.goto(base + "/#account");
     await page.getByText("Sign out").click();
@@ -279,6 +277,28 @@ test("public email registration handles delivery failure, cooldown, code replay 
       });
     for (let i = 0; i < 5; i++) expect((await create()).status()).toBe(200);
     expect((await create()).status()).toBe(409);
+    await page.reload();
+    await page.getByText("Manage deletion", { exact: true }).click();
+    await page
+      .getByRole("button", { name: /Delete workspace · Test shop/ })
+      .first()
+      .click();
+    await page.getByLabel("Current password").fill("Incorrect-Password-42");
+    await page.getByText("Verify password").click();
+    await expect(page.getByRole("alert")).toContainText(
+      "Check your current password",
+    );
+    await page.getByLabel("Current password").fill(password);
+    await page.getByText("Verify password").click();
+    await page.getByLabel("Type DELETE Test shop").fill("DELETE Test shop");
+    await page.getByLabel("I understand this is permanent.").check();
+    await page.getByText("Permanently delete workspace").click();
+    await expect(page.getByText(/Workspace deleted/)).toBeVisible();
+    await page.reload();
+    await page.getByText("Manage deletion", { exact: true }).click();
+    await expect(
+      page.getByRole("button", { name: /Delete workspace · Test shop/ }),
+    ).toHaveCount(4);
   } finally {
     child.kill();
   }
