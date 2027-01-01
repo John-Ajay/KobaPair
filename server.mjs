@@ -1,3 +1,4 @@
+import { betaVersion, checkSample, checkBook, betaError } from "./src/beta.ts";
 import { createServer } from "node:http";
 import { storage } from "./cloud/storage.mjs";
 import {
@@ -213,18 +214,7 @@ const api = async (req, res) => {
     res.writeHead(302, { Location: to });
     res.end();
   }
-  if (req.method === "GET" && path === "/google" && google) {
-    await limit("oauth", 120);
-    const { url: target, cookie } = google.start();
-    await run("DELETE FROM oauth_state WHERE expires<=?", now);
-    await run(
-      "INSERT INTO oauth_state VALUES(?,?)",
-      hash(cookie),
-      now + 300000,
-    );
-    res.setHeader("Set-Cookie", "kpstate=" + cookie + flags + "; Max-Age=300");
-    return redirect(target);
-  }
+  if (req.method === "GET" && path === "/google") return redirect("/#register");
   if (req.method === "GET" && path === "/oauth" && google) {
     res.setHeader("Set-Cookie", "kpstate=" + flags + "; Max-Age=0");
     try {
@@ -233,7 +223,7 @@ const api = async (req, res) => {
           (
             await run(
               "DELETE FROM oauth_state WHERE id=? AND expires>?",
-              hash(cookies.kpstate),
+              hash(betaVersion + ":" + cookies.kpstate),
               now,
             )
           ).changes === 1,
@@ -299,6 +289,27 @@ const api = async (req, res) => {
   function reply(o = {}) {
     res.setHeader("Content-Type", "application/json");
     res.end(JSON.stringify(o));
+  }
+  if (
+    op === "google" ||
+    (publicSignup && !googleOnly && (op === "register" || op === "verify"))
+  )
+    need(
+      a.terms === betaVersion,
+      400,
+      "Review the current beta terms and confirm fictional use.",
+    );
+  if (op === "google" && google) {
+    await limit("oauth", 120);
+    const { url: target, cookie } = google.start();
+    await run("DELETE FROM oauth_state WHERE expires<=?", now);
+    await run(
+      "INSERT INTO oauth_state VALUES(?,?)",
+      hash(betaVersion + ":" + cookie),
+      now + 300000,
+    );
+    res.setHeader("Set-Cookie", "kpstate=" + cookie + flags + "; Max-Age=300");
+    return reply({ url: target });
   }
   if (["register", "reset", "verify", "recover", "login"].includes(op)) {
     need(!googleOnly, 403, "Use Google to continue.");
@@ -443,6 +454,19 @@ const api = async (req, res) => {
     res.setHeader("Set-Cookie", cookieName + "=" + flags + "; Max-Age=0");
     return reply();
   }
+  if (publicSignup) {
+    try {
+      if (op === "create") checkSample(a.name, a.contact, a.category);
+      if (op === "draft") checkSample(a.order, a.customer, a.ref);
+      if (op === "decision") checkSample(a.reason);
+    } catch (err) {
+      need(
+        false,
+        400,
+        err.message === betaError ? betaError : "Invalid business records.",
+      );
+    }
+  }
   let invitation;
   const output = await transaction(async () => {
     need(
@@ -571,6 +595,18 @@ const api = async (req, res) => {
       book = a.book;
       need(book);
       validate(book);
+      if (publicSignup) {
+        need(
+          a.fictional === true,
+          400,
+          "Confirm fictional records before saving.",
+        );
+        try {
+          checkBook(book);
+        } catch {
+          need(false, 400, betaError);
+        }
+      }
       need(
         !old || old.account === book.account,
         400,

@@ -1,3 +1,4 @@
+import { Links } from "./Policies";
 import {
   ArrowUpRight,
   Check,
@@ -42,6 +43,11 @@ export function Landing({
             Match bank credits to orders, catch competing claims and give your
             packer a list you’ve approved.
           </p>
+          {accounts && (
+            <div className="betaSample">
+              Public beta · Use fictional orders and payments only
+            </div>
+          )}
           <div className="actions">
             <a href="#workspace">
               {saved ? "Continue reviewing" : "Try the demo"}{" "}
@@ -135,7 +141,7 @@ export function Landing({
         </h2>
         <p>
           {accounts
-            ? "Sign in to save records on your workspace server. The demo uses fictional orders."
+            ? "Use fictional records only, including in private workspaces."
             : import.meta.env.MODE === "demo"
               ? "Sample data only. Refresh to reset your decisions."
               : "No bank login or cloud sync. Keep private backups safe."}{" "}
@@ -145,6 +151,7 @@ export function Landing({
         <a href={accounts ? "#register" : "#workspace"}>
           {accounts ? "Create account →" : "Open KobaPair →"}
         </a>
+        <Links />
       </footer>
     </div>
   );

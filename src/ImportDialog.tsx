@@ -1,3 +1,4 @@
+import { checkBook } from "./beta";
 import { useState, useRef } from "react";
 import { headers, readBatch } from "./import";
 import { review, type Batch } from "./domain/batch";
@@ -12,6 +13,7 @@ export function ImportDialog({
   account?: string;
   start: (b: Batch, alias: string) => void;
 }) {
+  const [confirmed, confirmSample] = useState(false);
   const [alias, rename] = useState("My shop");
   const revision = useRef([0, 0]);
   const dialog = useRef<HTMLDialogElement>(null);
@@ -20,6 +22,7 @@ export function ImportDialog({
     [preview, show] = useState<Batch>();
   function edit(i: number, text: string) {
     revision.current[i] = (revision.current[i] ?? 0) + 1;
+    confirmSample(false);
     show(undefined);
     fail("");
     setData((old) => old.map((v, n) => (n === i ? text : v)));
@@ -38,6 +41,8 @@ export function ImportDialog({
         onClose={() => {
           revision.current = revision.current.map((n) => n + 1);
           setData(["", ""]);
+          confirmSample(false);
+          rename("My shop");
           show(undefined);
           fail("");
         }}
@@ -52,6 +57,12 @@ export function ImportDialog({
           </button>
         </div>
         <p>
+          {remote && (
+            <strong>
+              Fictional records only. Do not import real customer or bank
+              data.{" "}
+            </strong>
+          )}
           Use one NGN account and stable bank credit IDs. Only include settled
           positive credits. No automatic reversal checks.
         </p>
@@ -63,6 +74,7 @@ export function ImportDialog({
             maxLength={60}
             onChange={(e) => {
               show(undefined);
+              confirmSample(false);
               rename(e.target.value);
             }}
           />
@@ -126,12 +138,23 @@ export function ImportDialog({
               previously allocated
               <p>
                 {remote
-                  ? "Saved to your business workspace. Use a trusted device."
+                  ? "Saving sends these records to your business workspace. Use a trusted device."
                   : "Saved unencrypted in this browser. Use a private device."}
                 Previous batches are retained.
               </p>
             </div>
+            {remote && (
+              <label className="betaAgree">
+                <input
+                  type="checkbox"
+                  checked={confirmed}
+                  onChange={(e) => confirmSample(e.target.checked)}
+                />
+                I confirm these are fictional records.
+              </label>
+            )}
             <button
+              disabled={remote && !confirmed}
               className="primary"
               onClick={() => {
                 try {
@@ -153,12 +176,15 @@ export function ImportDialog({
             className="primary"
             onClick={() => {
               try {
-                show(
-                  prepare(
-                    readBatch(data[0]!, data[1]!),
-                    account ?? alias.trim(),
-                  ),
-                );
+                const parsed = readBatch(data[0]!, data[1]!);
+                if (remote)
+                  checkBook({
+                    version: 1,
+                    account: account ?? alias.trim(),
+                    active: 0,
+                    batches: [parsed],
+                  });
+                show(prepare(parsed, account ?? alias.trim()));
               } catch (e) {
                 fail((e as Error).message);
               }

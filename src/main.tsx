@@ -1,3 +1,5 @@
+import { Warning, Policy, isPolicy } from "./Policies";
+import { betaError, checkBook } from "./beta";
 import { Accounts, type Private, type Request } from "./Accounts";
 import { Reports, cash as money } from "./Reports";
 import { Landing } from "./Landing";
@@ -122,20 +124,23 @@ export function App({ remote }: { remote?: Private }) {
       if (!next) throw Error("A workspace cannot be erased here.");
       validate(next);
       deferred = true;
-      remote.submit(command ?? { op: "replace", book: next }, (fresh) => {
-        deferred = false;
-        const confirmed = { ...fresh.book!, active: next.active };
-        raw.current = JSON.stringify(confirmed);
-        update(confirmed);
-        error("");
-        notify(
-          command?.op === "ship"
-            ? "Parcel dispatched"
-            : command?.op === "decision"
-              ? "Decision saved"
-              : "Batch saved",
-        );
-      });
+      remote.submit(
+        command ?? { op: "replace", book: next, fictional: true },
+        (fresh) => {
+          deferred = false;
+          const confirmed = { ...fresh.book!, active: next.active };
+          raw.current = JSON.stringify(confirmed);
+          update(confirmed);
+          error("");
+          notify(
+            command?.op === "ship"
+              ? "Parcel dispatched"
+              : command?.op === "decision"
+                ? "Decision saved"
+                : "Batch saved",
+          );
+        },
+      );
       return;
     }
     if (publicDemo) throw Error("Demo is session only");
@@ -228,11 +233,13 @@ export function App({ remote }: { remote?: Private }) {
   if (stale)
     return (
       <div className="wrap">
+        {remote && <Warning />}
         <h1>Workspace updated in another tab</h1>
         <p>Reload to see the latest decisions before editing or exporting.</p>
         <button onClick={() => location.reload()}>Reload workspace</button>
       </div>
     );
+  if (!remote && isPolicy(route)) return <Policy route={route} />;
   if (!remote && route !== "#workspace") return <Landing saved={!!book} />;
   const extra = page === "Reports" || page === "Backups";
   const rows = review(batch),
@@ -533,11 +540,12 @@ export function App({ remote }: { remote?: Private }) {
                       if (f.size > 16000000) throw Error();
                       const original = raw.current;
                       const next = restore(await f.text(), book?.account);
+                      if (remote) checkBook(next);
                       if (raw.current !== original) throw Error();
                       if (
                         confirm(
                           (remote
-                            ? "Replace shared business history with "
+                            ? "Fictional data only. This can erase newer approvals and dispatches. Replace shared business history with "
                             : "Replace local history with ") +
                             next.batches.length +
                             " batches for " +
@@ -550,9 +558,11 @@ export function App({ remote }: { remote?: Private }) {
                           notify("Backup restored");
                           go("Overview");
                         });
-                    } catch {
+                    } catch (err) {
                       error(
-                        "Restore rejected. Check the account and backup format. Saved data is unchanged.",
+                        err instanceof Error && err.message === betaError
+                          ? betaError
+                          : "Restore rejected. Check the account and backup format. Saved data is unchanged.",
                       );
                     }
                   }}

@@ -1,0 +1,127 @@
+.policyPage {
+  min-height: 100dvh;
+  background: #f2f7f4;
+  padding: clamp(12px, 4vw, 54px);
+  margin: 0;
+  width: 100%;
+  overflow-wrap: anywhere;
+}
+.policyPage article {
+  max-width: 760px;
+  padding: clamp(20px, 5vw, 58px);
+  margin: auto;
+  border-radius: 22px;
+  background: white;
+  border: 1px solid #d6e4dd;
+  color: #143b35;
+}
+.policyPage h1 {
+  font: 750 clamp(30px, 5vw, 48px)/1.15 Manrope;
+  margin: 12px 0 22px;
+}
+.policyPage h2 {
+  font: 700 21px/1.35 Manrope;
+  margin: 30px 0 8px;
+}
+.policyPage p {
+  font: 400 16px/1.7 Inter;
+  color: #314c46;
+  margin: 12px 0;
+}
+.policyPage .edition {
+  margin-top: 36px;
+  color: #06634d;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  font-weight: 700;
+}
+.policyPage hr {
+  border: 0;
+  border-top: 1px solid #d5e2dc;
+  margin: 32px 0 18px;
+}
+.policyLinks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 16px;
+  font: 600 13px/1.6 Inter;
+  margin: 10px 0;
+}
+.policyPage a,
+.policyLinks a,
+.site .policyLinks a {
+  color: #075e4c;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  background: none;
+  padding: 0;
+  margin: 0;
+  font-size: inherit;
+  min-height: 0;
+  height: auto;
+  display: inline;
+}
+.site footer .policyLinks {
+  justify-content: center;
+}
+.site footer .policyLinks a {
+  color: #075e4c;
+}
+.betaNote {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font: 450 14px/1.5 Inter;
+  padding: 14px 16px;
+  background: #fff5df;
+  border: 1px solid #eddbb6;
+  border-radius: 14px;
+  color: #623d14;
+  margin: 16px 0;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.betaNote svg {
+  flex: none;
+  margin-top: 1px;
+}
+.betaNote .policyLinks {
+  margin: 6px 0 0;
+}
+.accountCard label.betaAgree,
+.betaAgree {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font: 550 14px/1.5 Inter;
+  cursor: pointer;
+  white-space: normal;
+}
+.accountCard .betaAgree input,
+.betaAgree input {
+  flex: 0 0 19px;
+  width: 19px;
+  height: 19px;
+  min-height: 19px;
+  padding: 0;
+  margin: 2px 0 0;
+  accent-color: #006c54;
+}
+.betaNote a:focus-visible,
+.policyPage a:focus-visible {
+  outline: 3px solid #08735e;
+  outline-offset: 3px;
+}
+.betaSample {
+  display: inline-block;
+  font: 650 14px/1.5 Inter;
+  color: #6c4412;
+  background: #fff3d6;
+  border-radius: 9px;
+  padding: 7px 11px;
+  margin-top: 10px;
+}
+dialog .betaAgree {
+  margin: 14px 0;
+}

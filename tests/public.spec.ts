@@ -1,3 +1,4 @@
+import { betaVersion } from "../src/beta";
 import { test, expect } from "@playwright/test";
 import { spawn } from "node:child_process";
 import { mkdtempSync } from "node:fs";
@@ -67,12 +68,12 @@ test("public Google signup and return login with a simulated identity provider",
       });
     expect((await post("register")).status()).toBe(403);
     async function google() {
-      const start = await context.request.get(base + "/google", {
-        maxRedirects: 0,
+      const start = await context.request.post(base + "/api", {
+        headers: { Origin: base },
+        data: { op: "google", terms: betaVersion },
       });
-      const state = new URL(start.headers().location!).searchParams.get(
-        "state",
-      );
+      expect(start.status()).toBe(200);
+      const state = new URL((await start.json()).url).searchParams.get("state");
       const callback = base + "/oauth?code=fixture&state=" + state;
       const done = await context.request.get(callback, { maxRedirects: 0 });
       expect(done.headers().location).toBe("/#account");
@@ -83,12 +84,95 @@ test("public Google signup and return login with a simulated identity provider",
       await page.goto(base + "/#account");
       await page.reload();
     }
+    expect((await post("google")).status()).toBe(400);
+    expect(
+      (
+        await context.request.post(base + "/api", {
+          headers: { Origin: base },
+          data: { op: "google", terms: "old" },
+        })
+      ).status(),
+    ).toBe(400);
+    expect(
+      (
+        await context.request.get(base + "/google", { maxRedirects: 0 })
+      ).headers().location,
+    ).toBe("/#register");
+    const signIn = page.getByRole("button", { name: "Continue with Google" });
+    await signIn.click();
+    await expect(page.getByRole("checkbox")).not.toBeChecked();
+    await expect(page).toHaveURL(base + "/#register");
+    await page.getByRole("checkbox").check();
+    await page.route("https://accounts.google.com/**", (r) =>
+      r.fulfill({ body: "Mock identity provider", contentType: "text/plain" }),
+    );
+    await signIn.click();
+    await expect(page).toHaveURL(/^https:\/\/accounts.google.com\//);
     await google();
     await page.getByLabel("Owner name").fill("Sample Owner");
     await page.getByLabel("Business name").fill("Fictional Studio");
     await page.getByLabel("Business category").fill("Retail");
     await page.getByRole("button", { name: "Create workspace" }).click();
     await expect(page.locator(".emptyBusiness")).toBeVisible();
+    await page.getByRole("button", { name: "New batch" }).click();
+    await page.getByText("Fill example").click();
+    const orders = page.getByLabel("Orders CSV");
+    const examples = await orders.inputValue();
+    await orders.fill(examples.replace("Ada", "sample@example.org"));
+    await page.getByText("Preview batch").click();
+    await expect(page.getByRole("alert")).toContainText("fictional data only");
+    await orders.fill(examples);
+    await page.getByText("Preview batch").click();
+    const save = page.getByRole("button", { name: "Save batch" });
+    await expect(save).toBeDisabled();
+    await page.getByLabel("I confirm these are fictional records.").check();
+    await orders.fill(examples + "\n");
+    await page.getByText("Preview batch").click();
+    await expect(save).toBeDisabled();
+    await page.getByLabel("I confirm these are fictional records.").check();
+    await save.click();
+    await expect(page.locator("button.record")).toHaveCount(3);
+    const id = page.url().split("business/")[1];
+    const bad = await context.request.post(base + "/api", {
+      headers: { Origin: base },
+      data: {
+        op: "draft",
+        id,
+        user: "fictional@example.org",
+        customer: "sample@example.org",
+        order: "A9",
+        ref: "R9",
+        amount: 200,
+        rev: 1,
+      },
+    });
+    expect(bad.status()).toBe(400);
+    expect((await bad.json()).error).toContain("fictional data only");
+    const call = async (data: Record<string, unknown>) =>
+      context.request.post(base + "/api", {
+        headers: { Origin: base },
+        data: { user: "fictional@example.org", id, ...data },
+      });
+    const space = await (await call({ op: "read" })).json();
+    const replace = { op: "replace", rev: space.rev, book: space.book };
+    expect((await call(replace)).status()).toBe(400);
+    const risky = JSON.parse(
+      JSON.stringify(space.book).replace("Ada", "sample@example.org"),
+    );
+    const blocked = await call({ ...replace, book: risky, fictional: true });
+    expect(blocked.status()).toBe(400);
+    expect((await blocked.json()).error).toContain("fictional data only");
+    expect((await (await call({ op: "read" })).json()).rev).toBe(space.rev);
+    await page.getByRole("button", { name: "Open navigation" }).click();
+    await page.getByRole("button", { name: "Backups", exact: true }).click();
+    await page
+      .getByLabel("Restore backup")
+      .setInputFiles({
+        name: "sample.json",
+        mimeType: "application/json",
+        buffer: Buffer.from(JSON.stringify(risky)),
+      });
+    await expect(page.getByRole("alert")).toContainText("fictional data only");
     await page.goto(base + "/#account");
     await page.getByText("Sign out").click();
     await expect(page).toHaveURL(base + "/");
@@ -159,7 +243,7 @@ test("public email registration handles delivery failure, cooldown, code replay 
     const post = async (op: string, data = {}) =>
       context.request.post(base + "/api", {
         headers: { Origin: base },
-        data: { op, email, ...data },
+        data: { op, email, terms: betaVersion, ...data },
       });
     expect(
       (await post("register", { email: "fail@example.org" })).status(),
@@ -169,6 +253,10 @@ test("public email registration handles delivery failure, cooldown, code replay 
     const delivered = new Promise<string>((resolve) =>
       child.once("message", (value) => resolve(String(value))),
     );
+    await page
+      .getByLabel(/I agree to the beta terms/)
+      .first()
+      .check();
     await page.getByText("Send code").click();
     await expect(page.getByLabel("Verification code")).toBeVisible();
     const code = await delivered;
@@ -178,6 +266,7 @@ test("public email registration handles delivery failure, cooldown, code replay 
     ).toBe(400);
     await page.getByLabel("Verification code").fill(code);
     await page.getByLabel("New password").fill(password);
+    await page.getByLabel(/I agree to the beta terms/).check();
     await page.getByText("Save password").click();
     await expect(page.getByLabel("Owner name")).toBeVisible();
     expect((await post("verify", { code, password })).status()).toBe(400);

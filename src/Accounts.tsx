@@ -1,3 +1,5 @@
+import { checkSample } from "./beta";
+import { Agreement, Warning, isPolicy, Policy } from "./Policies";
 import { useEffect, useState, useRef, type FormEvent } from "react";
 import { ArrowRight, LockKeyhole, Store, LogOut } from "lucide-react";
 import { Landing } from "./Landing";
@@ -108,7 +110,7 @@ export function Accounts() {
     };
   }, []);
   useEffect(() => {
-    if (!route || guest) return;
+    if (!route || guest || isPolicy(route)) return;
     const key = ++serial.current;
     (async () => {
       try {
@@ -185,6 +187,10 @@ export function Accounts() {
   function submit(data: Request, done?: (space: Workspace) => void) {
     const key = serial.current;
     void run(async () => {
+      if (data.op === "create")
+        checkSample(data.name, data.category, data.contact);
+      if (data.op === "draft") checkSample(data.order, data.customer, data.ref);
+      if (data.op === "decision") checkSample(data.reason);
       const result = await api({
         ...data,
         user,
@@ -223,6 +229,7 @@ export function Accounts() {
       }
     });
   }
+  if (isPolicy(route)) return <Policy route={route} />;
   if (!route) return <Landing saved={false} accounts />;
   if (guest) return <App />;
   const notice = message && (
@@ -276,6 +283,7 @@ export function Accounts() {
       {notice}
       {saving}
       <section className="accountCard" inert={busy}>
+        <Warning />
         {!session ? (
           <p>{message ? "Account unavailable" : "Opening your account…"}</p>
         ) : !user ? (
@@ -359,6 +367,7 @@ export function Accounts() {
                   });
                 }}
               >
+                {(register || route === "#verify") && <Agreement />}
                 <label>
                   Email address
                   <input
@@ -407,9 +416,26 @@ export function Accounts() {
               </form>
             )}
             {session.google && (session.googleOnly || (!code && !reset)) && (
-              <a className="provider" href="/google">
-                Continue with Google
-              </a>
+              <form
+                onSubmit={(e) => {
+                  const data = fields(e);
+                  void run(async () => {
+                    const result = await api({
+                      op: "google",
+                      terms: data.terms,
+                    });
+                    const url = new URL(result.url);
+                    if (url.origin !== "https://accounts.google.com")
+                      throw Error("Sign-in unavailable.");
+                    location.assign(url.href);
+                  });
+                }}
+              >
+                <Agreement />
+                <button className="provider" type="submit">
+                  Continue with Google
+                </button>
+              </form>
             )}
             {session.googleOnly && !session.restricted && (
               <div className="accountLinks">
@@ -464,7 +490,8 @@ export function Accounts() {
                   name="contact"
                   required
                   maxLength={70}
-                  autoComplete="name"
+                  autoComplete="off"
+                  placeholder="Use a fictional owner alias"
                 />
               </label>
               <label>

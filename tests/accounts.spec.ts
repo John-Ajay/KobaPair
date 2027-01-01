@@ -75,10 +75,12 @@ for (const width of [390, 1440])
     await expect(page.getByText("Create your account")).toBeVisible();
     await expect(page.getByText("How we use your data")).toBeVisible();
     await page.getByLabel("Email address").fill(email);
+    await page.getByLabel(/I agree to the beta terms/).check();
     await click("Send code");
     await page.getByLabel("Verification code").waitFor();
     await page.getByLabel("Verification code").fill(code(email));
     await page.getByLabel("New password").fill(pass);
+    await page.getByLabel(/I agree to the beta terms/).check();
     await click("Save password");
     await page.getByLabel("Owner name").fill("Sample Owner");
     await page.getByLabel("Business name").fill("Juniper Studio");
@@ -89,6 +91,7 @@ for (const width of [390, 1440])
     await click("New batch");
     await click("Fill example");
     await click("Preview batch");
+    await page.getByLabel(/I confirm these are fictional/).check();
     await click("Save batch");
     await expect(page.locator("button.record")).toHaveCount(3);
     await page.locator("button.record").first().click();

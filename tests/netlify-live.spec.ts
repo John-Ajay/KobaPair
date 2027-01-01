@@ -15,7 +15,7 @@ for (const width of [360, 390, 393, 402, 430, 440, 1440])
     await page.goto("https://kobapair-pilot.netlify.app/");
     await page.getByRole("link",{name:"Create account",exact:true}).click();
     await expect(page.getByRole("heading",{name:"Create your account"})).toBeVisible({timeout:20000});
-    await expect(page.getByRole("link",{name:"Continue with Google"})).toHaveAttribute("href","/google");
+    await expect(page.getByRole("button",{name:"Continue with Google"})).toBeVisible();
     expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
     await page.getByText(/Try the demo/).click();
     await expect(page.locator("button.record")).toHaveCount(8);
@@ -86,5 +86,5 @@ test("cancelled Google flow returns to a clean URL and can restart",async({page}
  await page.goto("https://kobapair-pilot.netlify.app/oauth?error=access_denied");
  await expect(page).toHaveURL("https://kobapair-pilot.netlify.app/#google-error");
  await expect(page.getByText(/Google sign-in failed/)).toBeVisible();
- await expect(page.getByRole("link",{name:"Continue with Google"})).toBeVisible();
+ await expect(page.getByRole("button",{name:"Continue with Google"})).toBeVisible();
 });
